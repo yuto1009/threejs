@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Three.js で作成した地球</title>
+    <style>
+        /* CSSリセットとスタイリング */
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* スクロールバーを非表示 */
+            background-color: #000; /* 背景色を黒に */
+        }
+        canvas {
+            display: block; /* キャンバスをブロック要素に */
+        }
+    </style>
+</head>
+<body>
+    
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        let scene, camera, renderer, earthMesh, controls;
+
+        function init() {
+            // 1. シーンの作成
+            scene = new THREE.Scene();
+
+            // 2. カメラの作成
+            camera = new THREE.PerspectiveCamera(
+                75, // 視野角 (fov)
+                window.innerWidth / window.innerHeight, // アスペクト比
+                0.1, // near (近くのクリッピングプレーン)
+                1000 // far (遠くのクリッピングプレーン)
+            );
+            camera.position.z = 5; // カメラを少し手前に引く
+
+            // 3. レンダラーの作成
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement); // body に canvas を追加
+
+            // 4. 地球のジオメトリ（形状）を作成
+            const geometry = new THREE.SphereGeometry(2, 64, 32); // 半径2, 分割数
+
+            // 5. テクスチャの読み込み
+            const textureLoader = new THREE.TextureLoader();
+            const earthTexture = textureLoader.load('https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg');
+
+            // 6. マテリアル（質感）を作成し、テクスチャを適用
+            // MeshStandardMaterial は光の影響を受けます
+            const material = new THREE.MeshStandardMaterial({
+                map: earthTexture
+            });
+
+            // 7. メッシュ（ジオメトリ + マテリアル）を作成
+            earthMesh = new THREE.Mesh(geometry, material);
+            scene.add(earthMesh); // シーンに地球を追加
+
+            // 8. 光源の追加
+            // 環境光 (全体を均一に照らす)
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5); // 色, 強さ
+            scene.add(ambientLight);
+
+            // 平行光 (太陽光のように一方向から照らす)
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+            directionalLight.position.set(5, 3, 5); // 光の位置
+            scene.add(directionalLight);
+            
+            // 9. マウスコントロールの追加 (OrbitControls)
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true; // 滑らかな操作感
+            controls.dampingFactor = 0.05;
+
+            // 10. ウィンドウリサイズへの対応
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        // ウィンドウリサイズ時の処理
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // アニメーションループ
+        function animate() {
+            requestAnimationFrame(animate); // 次のフレームを要求
+
+            // 地球をゆっくりと回転させる
+            earthMesh.rotation.y += 0.001;
+            
+            // コントロールを更新 (enableDamping=true の場合)
+            controls.update();
+
+            // レンダリング（描画）
+            renderer.render(scene, camera);
+        }
+
+        // 初期化とアニメーションの開始
+        init();
+        animate();
+
+    </script>
+</body>
+</html>

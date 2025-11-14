@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <title>Three.js R09 3D Logo</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <style>
+        body {
+            margin: 0;
+            background-color: #f0f0f0; /* 背景色を白に近い色に */
+            color: #333;
+            font-family: Arial, sans-serif;
+            overflow: hidden; /* スクロールバーを非表示 */
+        }
+        canvas {
+            display: block; /* canvas が余計なマージンを持たないように */
+        }
+        #info {
+            position: absolute;
+            top: 10px;
+            width: 100%;
+            text-align: center;
+            z-index: 100;
+            display: block;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">R09 3D Logo (マウスドラッグで回転、スクロールでズーム)</div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        // 必要なモジュールをインポート
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+        import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+        let scene, camera, renderer, controls, logoGroup;
+
+        function init() {
+            // ## 1. 基本設定
+            // シーン
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xffffff); // 背景を白に
+
+            // カメラ
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 8; // カメラの位置を少し遠めに
+
+            // レンダラー
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            // ## 2. ライティング
+            // 環境光 (全体を均一に照らす)
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+
+            // 平行光 (影と立体感を出す)
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
+            directionalLight.position.set(5, 10, 7.5);
+            scene.add(directionalLight);
+
+            // ## 3. コントロール
+            // マウスでカメラを操作できるようにする
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true; // 滑らかな動き
+            controls.dampingFactor = 0.05;
+
+            // ## 4. ロゴの作成
+            // ロゴ全体をまとめるグループ
+            logoGroup = new THREE.Group();
+            
+            // ロゴの色とマテリアル (画像に近い濃い青)
+            const logoColor = 0x1A237E; // 画像から抽出した濃い青色
+            const material = new THREE.MeshStandardMaterial({
+                color: logoColor,
+                roughness: 0.4,
+                metalness: 0.1 
+            });
+
+            // ジオメトリの定義
+            const torusRadius = 1.0;  // 大きい円の半径
+            const tubeRadius = 0.15; // チューブの太さ
+            const torusGeometry = new THREE.TorusGeometry(torusRadius, tubeRadius, 16, 100);
+
+            const smallTorusRadius = 0.25;
+            const smallTubeRadius = 0.08;
+            const smallTorusGeometry = new THREE.TorusGeometry(smallTorusRadius, smallTubeRadius, 10, 50);
+
+            // --- パーツの配置 ---
+
+            // 「R」の円
+            const torusR = new THREE.Mesh(torusGeometry, material);
+            torusR.position.x = 0;
+            logoGroup.add(torusR);
+
+            // 中央の円
+            const torusMid = new THREE.Mesh(torusGeometry, material);
+            torusMid.position.set(torusRadius * 1.8, torusRadius * 0.8, 0);
+            logoGroup.add(torusMid);
+
+            // 「9」の円
+            const torus9 = new THREE.Mesh(torusGeometry, material);
+            torus9.position.x = torusRadius * 3.6;
+            logoGroup.add(torus9);
+
+            // 「9」の棒
+            const tailGeometry = new THREE.BoxGeometry(tubeRadius * 2.2, torusRadius * 1.8, tubeRadius * 2.2);
+            const tailMesh = new THREE.Mesh(tailGeometry, material);
+            // 「9」の円の下部から斜め右下に配置
+            tailMesh.position.set(torusRadius * 3.6 + torusRadius * 0.7, -torusRadius * 1.5, 0);
+            tailMesh.rotation.z = -Math.PI / 6; // 約30度傾ける
+            logoGroup.add(tailMesh);
+
+            // 左上の小さい円 (2つのグループ)
+            const smallT1 = new THREE.Mesh(smallTorusGeometry, material);
+            smallT1.position.set(0, torusRadius * 2.2, 0);
+            logoGroup.add(smallT1);
+
+            const smallT2 = new THREE.Mesh(smallTorusGeometry, material);
+            smallT2.position.set(smallTorusRadius * 2.2, torusRadius * 2.2, 0);
+            logoGroup.add(smallT2);
+            
+            // 左上の小さい円 (3つのグループ)
+            const smallT3 = new THREE.Mesh(smallTorusGeometry, material);
+            smallT3.position.set(torusRadius * 1.8 - smallTorusRadius * 1.1, torusRadius * 3.0, 0);
+            logoGroup.add(smallT3);
+
+            const smallT4 = new THREE.Mesh(smallTorusGeometry, material);
+            smallT4.position.set(torusRadius * 1.8 + smallTorusRadius * 1.1, torusRadius * 3.0, 0);
+            logoGroup.add(smallT4);
+
+            const smallT5 = new THREE.Mesh(smallTorusGeometry, material);
+            smallT5.position.set(torusRadius * 1.8 + smallTorusRadius * 3.3, torusRadius * 3.0, 0);
+            logoGroup.add(smallT5);
+
+            // --- 「R」の文字 (フォントのロード) ---
+            const fontLoader = new FontLoader();
+            fontLoader.load(
+                // Three.js 提供のフォント (太字)
+                'https://unpkg.com/three@0.164.1/examples/fonts/helvetiker_bold.typeface.json',
+                
+                // ロード完了時のコールバック
+                function ( font ) {
+                    const textGeometry = new TextGeometry( 'R', {
+                        font: font,
+                        size: torusRadius * 1.1, // 円のサイズに合わせる
+                        height: tubeRadius * 1.5, // チューブの太さに合わせる
+                        curveSegments: 12,
+                        bevelEnabled: false
+                    });
+
+                    // ジオメトリを中央揃えにする
+                    textGeometry.computeBoundingBox();
+                    const textWidth = textGeometry.boundingBox.max.x - textGeometry.boundingBox.min.x;
+                    const textHeight = textGeometry.boundingBox.max.y - textGeometry.boundingBox.min.y;
+                    
+                    textGeometry.translate(
+                        -textWidth / 2,  // X軸方向に中央へ
+                        -textHeight / 2 + tubeRadius * 0.5, // Y軸方向に中央へ (微調整)
+                        0 // Z軸はそのまま
+                    );
+
+                    const textMesh = new THREE.Mesh(textGeometry, material);
+                    
+                    // 「R」の円の中心に配置
+                    textMesh.position.x = 0; // torusR の位置
+                    textMesh.position.z = tubeRadius / 2; // 少し手前に出して埋まらないように
+
+                    logoGroup.add(textMesh);
+                },
+                // (オプション) ロード進行中の処理
+                undefined,
+                // (オプション) ロードエラー時の処理
+                function ( err ) {
+                    console.error( 'フォントの読み込みに失敗しました:', err );
+                }
+            );
+
+            // ロゴ全体を画面の中央に配置
+            logoGroup.position.set(-torusRadius * 1.8, -torusRadius * 1.5, 0);
+            scene.add(logoGroup);
+
+            // ## 5. ウィンドウリサイズ対応
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // ## 6. アニメーションループ
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // コントロールを更新 (滑らかな動きのため)
+            controls.update();
+
+            // ロゴをゆっくり自動回転させる (オプション)
+            // logoGroup.rotation.y += 0.005; 
+
+            // レンダリング
+            renderer.render(scene, camera);
+        }
+
+        // --- 実行 ---
+        init();
+        animate();
+
+    </script>
+</body>
+</html>

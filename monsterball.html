@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <title>Three.js モンスターボール</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <style>
+        /* CSSで余白をなくし、キャンバスを全画面表示にします */
+        body {
+            margin: 0;
+            overflow: 0; /* スクロールバーを非表示 */
+        }
+        canvas {
+            display: block; /* ページ要素としてブロックレベルで扱う */
+        }
+    </style>
+</head>
+<body>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        // Three.js のコアと、マウス操作を可能にする OrbitControls をインポートします
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- 1. 基本設定 -------------------------------------------
+        
+        // シーン（3D空間）の作成
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xdddddd); // 背景色を薄いグレーに設定
+
+        // カメラ（視点）の作成
+        // PerspectiveCamera(画角, アスペクト比, 描画開始距離, 描画終了距離)
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 5; // カメラをZ軸方向に5だけ手前に引く
+
+        // レンダラー（描画装置）の作成
+        const renderer = new THREE.WebGLRenderer({ antialias: true }); // アンチエイリアスを有効に
+        renderer.setSize(window.innerWidth, window.innerHeight); // 描画サイズをウィンドウに合わせる
+        document.body.appendChild(renderer.domElement); // bodyにcanvas要素を追加
+
+        // マウスコントロールの追加
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; // 滑らかな操作感を有効に
+        controls.dampingFactor = 0.05;
+
+        // --- 2. ライティング（照明）の設定 --------------------------
+
+        // 環境光 (全体を均一に照らす)
+        const ambientLight = new THREE.AmbientLight(0xffffff, 1.0);
+        scene.add(ambientLight);
+
+        // 指向性ライト (太陽光のような平行光)
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 2.5);
+        directionalLight.position.set(5, 10, 7.5); // 光源の位置
+        scene.add(directionalLight);
+
+        // --- 3. モンスターボールの作成 -------------------------------
+        
+        // モンスターボール全体を保持するグループを作成
+        const monsterBall = new THREE.Group();
+
+        // 共通のマテリアル設定
+        const materialProps = {
+            roughness: 0.4, // 表面の粗さ
+            metalness: 0.1  // 金属っぽさ
+        };
+
+        // ジオメトリ（形状）とマテリアル（材質）の定義
+        
+        // 上半分 (赤)
+        // SphereGeometry(半径, 横分割数, 縦分割数, φ開始角, φ角度, θ開始角, θ角度)
+        const topGeometry = new THREE.SphereGeometry(2, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+        const topMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0xff0000, 
+            ...materialProps 
+        });
+        const topHalf = new THREE.Mesh(topGeometry, topMaterial);
+        monsterBall.add(topHalf);
+
+        // 下半分 (白)
+        const bottomGeometry = new THREE.SphereGeometry(2, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+        const bottomMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0xffffff, 
+            ...materialProps 
+        });
+        const bottomHalf = new THREE.Mesh(bottomGeometry, bottomMaterial);
+        monsterBall.add(bottomHalf);
+
+        // 真ん中の黒いリング
+        // TorusGeometry(全体の半径, チューブの半径, チューブの分割数, 全体の分割数)
+        const ringGeometry = new THREE.TorusGeometry(2, 0.1, 16, 100);
+        const ringMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0x000000, 
+            roughness: 0.2, 
+            metalness: 0.0 
+        });
+        const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+        ring.rotation.x = Math.PI / 2; // X軸を中心に90度回転させて立てる
+        monsterBall.add(ring);
+
+        // 中央のボタン（外側の白い部分）
+        // CylinderGeometry(上部の半径, 下部の半径, 高さ, 円周の分割数)
+        const buttonBaseGeometry = new THREE.CylinderGeometry(0.6, 0.6, 0.22, 32);
+        const buttonBaseMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0xffffff, 
+            ...materialProps 
+        });
+        const buttonBase = new THREE.Mesh(buttonBaseGeometry, buttonBaseMaterial);
+        buttonBase.position.z = 1.9; // 球の表面（半径2）の少し手前に配置
+        buttonBase.rotation.x = Math.PI / 2; // X軸を中心に90度回転
+        monsterBall.add(buttonBase);
+
+        // 中央のボタン（内側の黒い部分）
+        const buttonInnerGeometry = new THREE.CylinderGeometry(0.4, 0.4, 0.24, 32); // 少しだけ厚くする
+        const buttonInnerMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0x000000, 
+            roughness: 0.2, 
+            metalness: 0.0 
+        });
+        const buttonInner = new THREE.Mesh(buttonInnerGeometry, buttonInnerMaterial);
+        buttonInner.position.z = 1.9; // 白いボタンと同じ位置
+        buttonInner.rotation.x = Math.PI / 2;
+        monsterBall.add(buttonInner);
+
+        // 作成したモンスターボールのグループをシーンに追加
+        scene.add(monsterBall);
+
+        // --- 4. ウィンドウリサイズ対応 -------------------------------
+        
+        function onWindowResize() {
+            // カメラのアスペクト比を更新
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+
+            // レンダラーのサイズを更新
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        window.addEventListener('resize', onWindowResize);
+
+        // --- 5. アニメーションループ ---------------------------------
+
+        function animate() {
+            requestAnimationFrame(animate); // 毎フレームこの関数を呼び出す
+
+            // モンスターボールをゆっくりと回転させる
+            monsterBall.rotation.x += 0.002;
+            monsterBall.rotation.y += 0.002;
+            
+            controls.update(); // コントロールを更新 (dampingを有効にしている場合必須)
+            
+            renderer.render(scene, camera); // シーンとカメラを使って描画
+        }
+
+        // アニメーションを開始
+        animate();
+    </script>
+</body>
+</html>
